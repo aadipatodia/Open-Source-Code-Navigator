@@ -7,10 +7,10 @@ import {
   DescriptionRounded,
 } from '@mui/icons-material';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { alpha } from '@mui/material/styles';
 
-import { brand } from '../theme';
+import { brand, fonts, palette } from '../theme';
 import { useCopyToClipboard } from '../ui';
 
 interface CodebaseAnalysisProps {
@@ -93,7 +93,7 @@ const CodebaseAnalysis: React.FC<CodebaseAnalysisProps> = ({
           px: 2,
           py: 1.25,
           borderBottom: `1px solid ${brand.border}`,
-          background: alpha(brand.surfaceMuted, 0.5),
+          background: brand.surface,
         }}
       >
         <DescriptionRounded sx={{ color: brand.textSubtle, fontSize: 18 }} />
@@ -102,11 +102,11 @@ const CodebaseAnalysis: React.FC<CodebaseAnalysisProps> = ({
             variant="body2"
             sx={{
               color: brand.text,
-              fontWeight: 600,
+              fontWeight: 500,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
-              fontFamily: '"JetBrains Mono", monospace',
+              fontFamily: fonts.mono,
               fontSize: '0.85rem',
             }}
           >
@@ -115,14 +115,14 @@ const CodebaseAnalysis: React.FC<CodebaseAnalysisProps> = ({
         </Box>
         <Chip
           size="small"
+          variant="outlined"
           label={resolvedLanguage}
           sx={{
             height: 22,
             fontSize: '0.7rem',
             textTransform: 'lowercase',
-            background: alpha(brand.secondary, 0.15),
-            color: brand.secondary,
-            border: `1px solid ${alpha(brand.secondary, 0.35)}`,
+            fontWeight: 400,
+            color: brand.textMuted,
           }}
         />
         <Chip
@@ -132,12 +132,12 @@ const CodebaseAnalysis: React.FC<CodebaseAnalysisProps> = ({
           sx={{
             height: 22,
             fontSize: '0.7rem',
+            fontWeight: 400,
             color: brand.textMuted,
-            borderColor: brand.border,
           }}
         />
-        <Tooltip title={copied ? 'Copied!' : 'Copy file contents'} arrow>
-          <IconButton onClick={() => copy(content)} size="small">
+        <Tooltip title={copied ? 'Copied' : 'Copy file contents'} arrow>
+          <IconButton onClick={() => copy(content)} size="small" aria-label="Copy file contents">
             {copied ? (
               <CheckRounded sx={{ fontSize: 18, color: brand.success }} />
             ) : (
@@ -152,13 +152,13 @@ const CodebaseAnalysis: React.FC<CodebaseAnalysisProps> = ({
         sx={{
           flex: 1,
           overflow: 'auto',
-          background: '#0b1024',
+          background: palette.surfaceCode,
         }}
       >
         {content ? (
           <SyntaxHighlighter
             language={resolvedLanguage}
-            style={vscDarkPlus as any}
+            style={oneLight as any}
             showLineNumbers
             wrapLongLines={false}
             customStyle={{
@@ -171,11 +171,11 @@ const CodebaseAnalysis: React.FC<CodebaseAnalysisProps> = ({
             lineNumberStyle={{
               minWidth: '2.4em',
               paddingRight: '1em',
-              color: alpha(brand.text, 0.25),
+              color: alpha(brand.text, 0.35),
               userSelect: 'none',
             }}
             codeTagProps={{
-              style: { fontFamily: '"JetBrains Mono", monospace' },
+              style: { fontFamily: fonts.mono },
             }}
           >
             {content}

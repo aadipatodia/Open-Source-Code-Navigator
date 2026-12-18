@@ -10,26 +10,16 @@ import {
   CircularProgress,
   IconButton,
   Stack,
-  Chip,
   Tooltip,
   Divider,
 } from '@mui/material';
-import {
-  PlayArrowRounded,
-  ContentCopyRounded,
-  AutoAwesomeRounded,
-  CheckCircleRounded,
-  WarningAmberRounded,
-  CodeRounded,
-  RestartAltRounded,
-} from '@mui/icons-material';
-import { alpha } from '@mui/material/styles';
+import { ContentCopyRounded } from '@mui/icons-material';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
-import { brand } from '../theme';
+import { brand, fonts, palette } from '../theme';
 import { apiClient, getApiError } from '../api';
-import { useCopyToClipboard, MarkdownRenderer, IconTile } from '../ui';
+import { useCopyToClipboard, MarkdownRenderer } from '../ui';
 
 interface AnalysisResponse {
   is_correct: boolean;
@@ -105,25 +95,11 @@ const CodeInput: React.FC<CodeInputProps> = ({ onAnalysisComplete }) => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Input card */}
-      <Paper sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3 }}>
-        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
-          <IconTile color={brand.accent}>
-            <CodeRounded />
-          </IconTile>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="h6" sx={{ color: brand.text, fontWeight: 700 }}>
-              Paste code, get an instant review
-            </Typography>
-            <Typography variant="body2" sx={{ color: brand.textMuted }}>
-              Gemini will explain what it does — and flag any security issues it spots.
-            </Typography>
-          </Box>
-        </Stack>
-
+      <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
         <TextField
           fullWidth
-          label="Context (optional)"
-          placeholder="e.g. 'This is a checkout handler called from /api/buy'"
+          label="What the code is for (optional)"
+          placeholder="For example: a checkout handler called from /api/buy"
           value={context}
           onChange={(e) => setContext(e.target.value)}
           size="small"
@@ -132,7 +108,7 @@ const CodeInput: React.FC<CodeInputProps> = ({ onAnalysisComplete }) => {
 
         <TextField
           fullWidth
-          label="Paste your code here"
+          label="Code"
           multiline
           minRows={9}
           maxRows={18}
@@ -140,8 +116,9 @@ const CodeInput: React.FC<CodeInputProps> = ({ onAnalysisComplete }) => {
           onChange={(e) => setCode(e.target.value)}
           InputProps={{
             sx: {
-              fontFamily: '"JetBrains Mono", monospace',
+              fontFamily: fonts.mono,
               fontSize: '0.9rem',
+              bgcolor: palette.surfaceCode,
             },
           }}
         />
@@ -157,27 +134,23 @@ const CodeInput: React.FC<CodeInputProps> = ({ onAnalysisComplete }) => {
             variant="contained"
             onClick={handleAnalyze}
             disabled={loading || !code.trim()}
-            startIcon={
-              loading ? <CircularProgress size={16} color="inherit" /> : <PlayArrowRounded />
-            }
+            startIcon={loading ? <CircularProgress size={16} color="inherit" /> : undefined}
           >
-            {loading ? 'Analyzing…' : 'Analyze code'}
+            {loading ? 'Checking…' : 'Check code'}
           </Button>
           <Button
             variant="outlined"
             onClick={loadSample}
             disabled={loading}
-            startIcon={<AutoAwesomeRounded />}
           >
-            Try sample
+            Use an example
           </Button>
           <Button
             variant="text"
             onClick={reset}
             disabled={loading || (!code && !context && !analysis)}
-            startIcon={<RestartAltRounded />}
           >
-            Reset
+            Clear
           </Button>
         </Stack>
 
@@ -190,66 +163,45 @@ const CodeInput: React.FC<CodeInputProps> = ({ onAnalysisComplete }) => {
 
       {/* Output card */}
       {analysis && (
-        <Paper sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3 }}>
-          <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
-            <Chip
-              icon={
-                analysis.is_correct ? (
-                  <CheckCircleRounded sx={{ fontSize: 16 }} />
-                ) : (
-                  <WarningAmberRounded sx={{ fontSize: 16 }} />
-                )
-              }
-              label={analysis.is_correct ? 'No issues found' : 'Issues detected'}
-              sx={{
-                bgcolor: analysis.is_correct
-                  ? alpha(brand.success, 0.14)
-                  : alpha(brand.warning, 0.14),
-                color: analysis.is_correct ? '#a7f3d0' : '#fde68a',
-                border: `1px solid ${analysis.is_correct ? alpha(brand.success, 0.4) : alpha(brand.warning, 0.4)}`,
-                '& .MuiChip-icon': {
-                  color: analysis.is_correct ? brand.success : brand.warning,
-                },
-              }}
-            />
-            <Box sx={{ flex: 1 }} />
-            <Tooltip title={copiedKey === 'explanation' ? 'Copied!' : 'Copy explanation'} arrow>
-              <IconButton
-                size="small"
-                onClick={() => copy(analysis.explanation, 'explanation')}
-              >
+        <Paper
+          sx={{
+            p: { xs: 2, sm: 3 },
+            borderLeft: `5px solid ${analysis.is_correct ? palette.success : palette.blaze}`,
+          }}
+        >
+          <Stack direction="row" spacing={1.5} alignItems="flex-start" sx={{ mb: 2 }}>
+            <Box sx={{ flex: 1 }}>
+              <Typography component="h2" sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.4rem' }}>
+                {analysis.is_correct ? 'No problems found' : 'Problems found'}
+              </Typography>
+              <Typography variant="body2" sx={{ color: brand.textMuted, mt: 0.25 }}>
+                {analysis.is_correct
+                  ? 'Here is what the code does.'
+                  : 'Here is what the code does, what is wrong with it, and a corrected version.'}
+              </Typography>
+            </Box>
+            <Tooltip title={copiedKey === 'explanation' ? 'Copied' : 'Copy explanation'} arrow>
+              <IconButton size="small" onClick={() => copy(analysis.explanation, 'explanation')} aria-label="Copy explanation">
                 <ContentCopyRounded sx={{ fontSize: 18 }} />
               </IconButton>
             </Tooltip>
           </Stack>
 
-          <Typography variant="overline" sx={{ color: brand.textSubtle, letterSpacing: '0.14em' }}>
-            AI EXPLANATION
-          </Typography>
-          <Box
-            sx={{
-              mt: 1,
-              p: 2,
-              borderRadius: 2,
-              border: `1px solid ${brand.border}`,
-              background: alpha(brand.surfaceMuted, 0.6),
-            }}
-          >
-            <MarkdownRenderer content={analysis.explanation} />
-          </Box>
+          <MarkdownRenderer content={analysis.explanation} />
 
           {!analysis.is_correct && analysis.corrected_code && (
             <>
               <Divider sx={{ my: 3, borderColor: brand.border }} />
               <Stack direction="row" alignItems="center" sx={{ mb: 1 }} spacing={1}>
-                <Typography variant="overline" sx={{ color: brand.textSubtle, letterSpacing: '0.14em' }}>
-                  CORRECTED CODE
+                <Typography component="h3" sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.15rem' }}>
+                  Corrected code
                 </Typography>
                 <Box sx={{ flex: 1 }} />
-                <Tooltip title={copiedKey === 'corrected' ? 'Copied!' : 'Copy corrected code'} arrow>
+                <Tooltip title={copiedKey === 'corrected' ? 'Copied' : 'Copy corrected code'} arrow>
                   <IconButton
                     size="small"
                     onClick={() => copy(analysis.corrected_code!, 'corrected')}
+                    aria-label="Copy corrected code"
                   >
                     <ContentCopyRounded sx={{ fontSize: 18 }} />
                   </IconButton>
@@ -259,21 +211,20 @@ const CodeInput: React.FC<CodeInputProps> = ({ onAnalysisComplete }) => {
                 sx={{
                   borderRadius: 2,
                   overflow: 'hidden',
-                  border: `1px solid ${alpha(brand.success, 0.35)}`,
-                  boxShadow: `0 0 0 4px ${alpha(brand.success, 0.06)}`,
+                  border: `1px solid ${palette.contour}`,
                 }}
               >
                 <SyntaxHighlighter
                   language="auto"
-                  style={vscDarkPlus as any}
+                  style={oneLight as any}
                   customStyle={{
                     margin: 0,
                     padding: '14px 18px',
-                    background: '#0b1024',
+                    background: palette.surfaceCode,
                     fontSize: '0.85rem',
                   }}
                   codeTagProps={{
-                    style: { fontFamily: '"JetBrains Mono", monospace' },
+                    style: { fontFamily: fonts.mono },
                   }}
                 >
                   {analysis.corrected_code}

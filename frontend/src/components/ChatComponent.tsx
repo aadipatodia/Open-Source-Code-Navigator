@@ -1,28 +1,10 @@
 // Chat component — message thread, input box, typing indicator, and suggested prompts.
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Box,
-  Paper,
-  TextField,
-  IconButton,
-  Typography,
-  CircularProgress,
-  Stack,
-  Chip,
-  Avatar,
-} from '@mui/material';
-import {
-  SendRounded,
-  SmartToyRounded,
-  AutoAwesomeRounded,
-  PersonRounded,
-  ClearAllRounded,
-  HistoryRounded,
-} from '@mui/icons-material';
-import { alpha } from '@mui/material/styles';
+import { Box, Button, CircularProgress, IconButton, Paper, Stack, TextField, Typography } from '@mui/material';
+import { SendRounded } from '@mui/icons-material';
 
-import { brand, brandGradient } from '../theme';
-import { MarkdownRenderer, IconTile } from '../ui';
+import { brand, fonts, palette } from '../theme';
+import { MarkdownRenderer } from '../ui';
 import { ChatMessage } from '../types';
 
 interface ChatComponentProps {
@@ -39,12 +21,12 @@ interface ChatComponentProps {
   historyLimit?: number;
 }
 
-/** Chat thread with auto-scroll, typing dots, history counter, and clear button. */
+/** Chat thread with auto-scroll, a thinking indicator, history counter, and clear button. */
 const ChatComponent: React.FC<ChatComponentProps> = ({
   onSendMessage,
   isLoading,
   messages,
-  placeholder = 'Ask anything about open source, a repo, or a snippet…',
+  placeholder = 'Ask about a project, an error message, or a piece of code',
   suggestedPrompts = [],
   onClear,
   compact = false,
@@ -73,41 +55,23 @@ const ChatComponent: React.FC<ChatComponentProps> = ({
   };
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        minHeight: 0,
-      }}
-    >
-      <Paper
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          borderRadius: 3,
-          overflow: 'hidden',
-          background: alpha(brand.surfaceMuted, 0.7),
-        }}
-      >
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
+      <Paper sx={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <Box
+          role="log"
+          aria-live="polite"
           sx={{
             flex: 1,
             overflowY: 'auto',
-            p: compact ? 1.5 : { xs: 2, md: 3 },
+            px: compact ? 1.5 : { xs: 2, md: 4 },
+            py: compact ? 1.5 : { xs: 2, md: 3 },
             display: 'flex',
             flexDirection: 'column',
-            gap: 1.5,
+            gap: 2.5,
           }}
         >
           {messages.length === 0 && (
-            <EmptyState
-              suggestedPrompts={suggestedPrompts}
-              onSelect={(p) => handleSend(p)}
-              compact={compact}
-            />
+            <EmptyState suggestedPrompts={suggestedPrompts} onSelect={(p) => handleSend(p)} compact={compact} />
           )}
 
           {messages.map((msg) => (
@@ -115,47 +79,9 @@ const ChatComponent: React.FC<ChatComponentProps> = ({
           ))}
 
           {isLoading && (
-            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mt: 0.5 }}>
-              <Avatar
-                sx={{
-                  bgcolor: alpha(brand.primary, 0.2),
-                  color: brand.primary,
-                  width: 32,
-                  height: 32,
-                }}
-              >
-                <SmartToyRounded sx={{ fontSize: 18 }} />
-              </Avatar>
-              <Box
-                sx={{
-                  px: 1.5,
-                  py: 1,
-                  borderRadius: 2,
-                  background: alpha(brand.text, 0.04),
-                  border: `1px solid ${brand.border}`,
-                  display: 'inline-flex',
-                  gap: 0.5,
-                }}
-              >
-                {[0, 150, 300].map((delay) => (
-                  <Box
-                    key={delay}
-                    sx={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: '50%',
-                      background: brand.primary,
-                      opacity: 0.7,
-                      animation: 'cn-bounce 1.2s ease-in-out infinite',
-                      animationDelay: `${delay}ms`,
-                      '@keyframes cn-bounce': {
-                        '0%, 80%, 100%': { transform: 'scale(0.6)', opacity: 0.4 },
-                        '40%': { transform: 'scale(1)', opacity: 1 },
-                      },
-                    }}
-                  />
-                ))}
-              </Box>
+            <Stack direction="row" spacing={1.25} alignItems="center" sx={{ color: brand.textMuted }}>
+              <CircularProgress size={16} thickness={5} />
+              <Typography variant="body2">Thinking…</Typography>
             </Stack>
           )}
 
@@ -165,7 +91,7 @@ const ChatComponent: React.FC<ChatComponentProps> = ({
         {messages.length > 0 && onClear && !compact && (
           <Box
             sx={{
-              px: 2,
+              px: { xs: 2, md: 4 },
               py: 1,
               borderTop: `1px solid ${brand.border}`,
               display: 'flex',
@@ -174,25 +100,12 @@ const ChatComponent: React.FC<ChatComponentProps> = ({
               gap: 1,
             }}
           >
-            {historyLimit ? (
-              <Chip
-                icon={<HistoryRounded sx={{ fontSize: 16 }} />}
-                label={`Remembering ${historyUsed ?? 0} of ${historyLimit} messages`}
-                size="small"
-                variant="outlined"
-                sx={{ color: brand.textMuted, borderColor: brand.border }}
-              />
-            ) : (
-              <span />
-            )}
-            <Chip
-              icon={<ClearAllRounded sx={{ fontSize: 16 }} />}
-              label="Clear conversation"
-              variant="outlined"
-              size="small"
-              onClick={onClear}
-              sx={{ cursor: 'pointer' }}
-            />
+            <Typography variant="body2" sx={{ color: brand.textMuted }}>
+              {historyLimit ? `Remembers your last ${historyUsed ?? 0} of ${historyLimit} messages` : ''}
+            </Typography>
+            <Button size="small" variant="text" onClick={onClear}>
+              Clear conversation
+            </Button>
           </Box>
         )}
       </Paper>
@@ -208,161 +121,98 @@ const ChatComponent: React.FC<ChatComponentProps> = ({
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={isLoading}
+          inputProps={{ 'aria-label': 'Your question' }}
         />
         <IconButton
           onClick={() => handleSend()}
           disabled={isLoading || !input.trim()}
+          aria-label="Send"
           sx={{
-            width: 48,
-            height: 48,
-            background: brandGradient,
-            color: '#fff',
-            boxShadow: `0 10px 26px ${alpha(brand.primary, 0.35)}`,
-            '&:hover': {
-              background: `linear-gradient(135deg, ${brand.primaryHover}, ${brand.secondary})`,
-              color: '#fff',
-            },
-            '&.Mui-disabled': {
-              background: alpha(brand.text, 0.08),
-              color: alpha(brand.text, 0.3),
-            },
+            width: 56,
+            height: 56,
+            flexShrink: 0,
+            bgcolor: palette.pine,
+            color: '#FFFFFF',
+            '&:hover': { bgcolor: palette.pineDeep, color: '#FFFFFF' },
+            '&.Mui-disabled': { bgcolor: palette.contour, color: palette.lichen },
           }}
         >
-          {isLoading ? <CircularProgress size={20} sx={{ color: '#fff' }} /> : <SendRounded />}
+          <SendRounded />
         </IconButton>
       </Box>
     </Box>
   );
 };
 
-/** Placeholder shown when the chat has no messages yet. */
+/** First view of the chat: what it is for, and a few questions to start with. */
 const EmptyState: React.FC<{
   suggestedPrompts: string[];
   onSelect: (prompt: string) => void;
   compact?: boolean;
-}> = ({ suggestedPrompts, onSelect, compact }) => {
-  return (
-    <Box
-      sx={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        textAlign: 'center',
-        gap: 1.5,
-        color: brand.textMuted,
-        py: compact ? 2 : 4,
-      }}
-    >
-      <IconTile color={brand.primary} size={compact ? 48 : 64} circular>
-        <AutoAwesomeRounded sx={{ fontSize: compact ? 24 : 30 }} />
-      </IconTile>
-      <Typography variant={compact ? 'body2' : 'h6'} sx={{ color: brand.text, fontWeight: 700 }}>
-        Your AI mentor is ready
+}> = ({ suggestedPrompts, onSelect, compact }) => (
+  <Box sx={{ my: 'auto', py: compact ? 2 : 4, maxWidth: 620 }}>
+    <Typography sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: compact ? '1.15rem' : '1.5rem' }}>
+      Ask anything about code
+    </Typography>
+    {!compact && (
+      <Typography sx={{ color: brand.textMuted, mt: 0.75 }}>
+        Errors, concepts, Git, a project you are reading. It answers programming and open-source questions only.
       </Typography>
-      {!compact && (
-        <Typography variant="body2" sx={{ maxWidth: 380 }}>
-          Ask about a codebase, an error message, an OSS concept — anything in software.
-        </Typography>
-      )}
-      {suggestedPrompts.length > 0 && (
-        <Stack
-          direction={compact ? 'column' : 'row'}
-          spacing={1}
-          flexWrap="wrap"
-          useFlexGap
-          sx={{ mt: 1.5, justifyContent: 'center' }}
-        >
-          {suggestedPrompts.map((p) => (
-            <Chip
-              key={p}
-              label={p}
-              onClick={() => onSelect(p)}
-              variant="outlined"
-              sx={{ cursor: 'pointer', maxWidth: 320, whiteSpace: 'normal', height: 'auto', py: 0.5 }}
-            />
-          ))}
-        </Stack>
-      )}
-    </Box>
-  );
-};
+    )}
+    {suggestedPrompts.length > 0 && (
+      <Stack spacing={1} sx={{ mt: 2.5 }} alignItems="flex-start">
+        {suggestedPrompts.map((p) => (
+          <Button
+            key={p}
+            variant="outlined"
+            onClick={() => onSelect(p)}
+            sx={{ justifyContent: 'flex-start', textAlign: 'left', fontWeight: 400, maxWidth: '100%' }}
+          >
+            {p}
+          </Button>
+        ))}
+      </Stack>
+    )}
+  </Box>
+);
 
-/** Single message row — user on the right, AI on the left, system as a divider. */
-const MessageBubble: React.FC<{ message: ChatMessage; compact?: boolean }> = ({
-  message,
-  compact,
-}) => {
+/** Single message: your questions as pine bubbles on the right, answers as plain prose. */
+const MessageBubble: React.FC<{ message: ChatMessage; compact?: boolean }> = ({ message, compact }) => {
   // Notices come from the app, not the model, so they sit apart from the thread.
   if (message.sender === 'system') {
     return (
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ my: 0.5 }}>
-        <Box sx={{ flex: 1, height: '1px', background: brand.border }} />
-        <Stack
-          direction="row"
-          spacing={0.75}
-          alignItems="center"
-          sx={{
-            px: 1.25,
-            py: 0.5,
-            borderRadius: 999,
-            border: `1px solid ${alpha(brand.secondary, 0.3)}`,
-            background: alpha(brand.secondary, 0.08),
-          }}
-        >
-          <HistoryRounded sx={{ fontSize: 14, color: brand.secondary }} />
-          <Typography variant="caption" sx={{ color: brand.textMuted, textAlign: 'center' }}>
-            {message.text}
-          </Typography>
-        </Stack>
-        <Box sx={{ flex: 1, height: '1px', background: brand.border }} />
+      <Stack direction="row" spacing={1.5} alignItems="center">
+        <Box sx={{ flex: 1, borderTop: `1px dashed ${palette.contourStrong}` }} />
+        <Typography variant="body2" sx={{ color: brand.textMuted, textAlign: 'center', maxWidth: 420 }}>
+          {message.text}
+        </Typography>
+        <Box sx={{ flex: 1, borderTop: `1px dashed ${palette.contourStrong}` }} />
       </Stack>
     );
   }
 
-  const isUser = message.sender === 'user';
-  return (
-    <Stack
-      direction="row"
-      spacing={1.25}
-      alignItems="flex-start"
-      sx={{ flexDirection: isUser ? 'row-reverse' : 'row' }}
-    >
-      <Avatar
-        sx={{
-          width: 32,
-          height: 32,
-          bgcolor: isUser ? alpha(brand.secondary, 0.18) : alpha(brand.primary, 0.18),
-          color: isUser ? brand.secondary : brand.primary,
-          border: `1px solid ${isUser ? alpha(brand.secondary, 0.4) : alpha(brand.primary, 0.4)}`,
-          flexShrink: 0,
-        }}
-      >
-        {isUser ? <PersonRounded sx={{ fontSize: 18 }} /> : <SmartToyRounded sx={{ fontSize: 18 }} />}
-      </Avatar>
+  if (message.sender === 'user') {
+    return (
       <Box
         sx={{
-          maxWidth: compact ? '85%' : '78%',
+          alignSelf: 'flex-end',
+          maxWidth: compact ? '88%' : '70%',
           px: 1.75,
-          py: 1.25,
-          borderRadius: 2.5,
-          background: isUser
-            ? `linear-gradient(135deg, ${alpha(brand.primary, 0.22)}, ${alpha(brand.secondary, 0.18)})`
-            : alpha(brand.surface, 0.85),
-          border: `1px solid ${isUser ? alpha(brand.primary, 0.35) : brand.border}`,
-          color: brand.text,
-          fontSize: '0.95rem',
-          wordBreak: 'break-word',
+          py: 1.1,
+          borderRadius: '12px 12px 4px 12px',
+          bgcolor: palette.pine,
+          color: '#FFFFFF',
         }}
       >
-        {isUser ? (
-          <Typography sx={{ color: brand.text, whiteSpace: 'pre-wrap' }}>{message.text}</Typography>
-        ) : (
-          <MarkdownRenderer content={message.text} />
-        )}
+        <Typography sx={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{message.text}</Typography>
       </Box>
-    </Stack>
+    );
+  }
+
+  return (
+    <Box sx={{ alignSelf: 'stretch', pl: 2, borderLeft: `3px solid ${palette.blaze}`, wordBreak: 'break-word' }}>
+      <MarkdownRenderer content={message.text} />
+    </Box>
   );
 };
 

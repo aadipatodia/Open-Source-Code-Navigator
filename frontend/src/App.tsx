@@ -1,12 +1,11 @@
 // Root component — theme provider, auth/data contexts, route definitions, and the app shell.
-import React, { useState } from 'react';
+import React from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
-import { Box, CssBaseline, CircularProgress, useMediaQuery, Theme } from '@mui/material';
+import { Box, CssBaseline, CircularProgress } from '@mui/material';
 
 import { appTheme } from './theme';
-import Sidebar, { SIDEBAR_WIDTH } from './components/Sidebar';
-import TopBar from './components/TopBar';
+import TrailNav from './components/TrailNav';
 import {
   HomePage,
   ExplorePage,
@@ -29,12 +28,8 @@ const LoadingScreen: React.FC = () => (
   </Box>
 );
 
-/** Sidebar + top bar frame around every signed-in page. */
+/** Trail navigation above every signed-in page. */
 const AppShell: React.FC = () => {
-  const { user } = useAuth();
-  const isLargeScreen = useMediaQuery((t: Theme) => t.breakpoints.up('lg'));
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-
   const {
     isGuideOpen,
     contributionPlan,
@@ -50,41 +45,20 @@ const AppShell: React.FC = () => {
   const isRepoGuide = guideMode === 'repo';
 
   return (
-    <Box className="app-shell" sx={{ display: 'flex', minHeight: '100vh' }}>
-      <Sidebar
-        open={mobileSidebarOpen}
-        onClose={() => setMobileSidebarOpen(false)}
-        variant={isLargeScreen ? 'permanent' : 'temporary'}
-      />
+    <Box className="app-shell">
+      <TrailNav />
 
       <Box
+        component="main"
         sx={{
-          flex: 1,
-          minWidth: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          width: { lg: `calc(100% - ${SIDEBAR_WIDTH}px)` },
+          maxWidth: 1240,
+          mx: 'auto',
+          px: { xs: 2, md: 4 },
+          pt: { xs: 3, md: 5 },
+          pb: 8,
         }}
       >
-        <TopBar
-          user={user!}
-          onOpenSidebar={() => setMobileSidebarOpen(true)}
-          showMenuButton={!isLargeScreen}
-        />
-
-        <Box
-          component="main"
-          sx={{
-            flex: 1,
-            px: { xs: 2, sm: 3, md: 4 },
-            py: { xs: 2.5, md: 4 },
-            maxWidth: 1400,
-            width: '100%',
-            mx: 'auto',
-          }}
-        >
-          <Outlet />
-        </Box>
+        <Outlet />
       </Box>
 
       <GuidedContribution

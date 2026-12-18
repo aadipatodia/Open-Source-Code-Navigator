@@ -14,17 +14,9 @@ import {
   IconButton,
   Collapse,
 } from '@mui/material';
-import {
-  Search as SearchIcon,
-  LaunchRounded,
-  AutoAwesomeRounded,
-  GitHub as GitHubIcon,
-  ExpandMoreRounded,
-} from '@mui/icons-material';
-import { alpha } from '@mui/material/styles';
-import { brand } from '../theme';
+import { Search as SearchIcon, LaunchRounded, ExpandMoreRounded } from '@mui/icons-material';
+import { brand, fonts, palette } from '../theme';
 import { Issue, RepoIssueGroup } from '../types';
-import { IconTile } from '../ui';
 
 interface IssueFinderProps {
   onFindIssues: (skills: string) => void | Promise<void>;
@@ -74,21 +66,7 @@ const IssueFinder: React.FC<IssueFinderProps> = ({
 
   return (
     <Stack spacing={2}>
-      <Paper sx={{ p: 3, borderRadius: 3 }}>
-        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
-          <IconTile color={brand.secondary}>
-            <SearchIcon />
-          </IconTile>
-          <Box>
-            <Typography variant="h6" sx={{ color: brand.text, fontWeight: 700 }}>
-              Find beginner-friendly issues
-            </Typography>
-            <Typography variant="body2" sx={{ color: brand.textMuted }}>
-              We search GitHub for open issues labeled "good first issue" that match your skills.
-            </Typography>
-          </Box>
-        </Stack>
-
+      <Paper sx={{ p: 2.5 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
           <TextField
             fullWidth
@@ -109,16 +87,16 @@ const IssueFinder: React.FC<IssueFinderProps> = ({
             variant="contained"
             onClick={handleSearch}
             disabled={loading || !skills.trim()}
-            startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <SearchIcon />}
-            sx={{ minWidth: 160, height: 56 }}
+            startIcon={loading ? <CircularProgress size={16} color="inherit" /> : undefined}
+            sx={{ minWidth: 140, height: 56 }}
           >
-            {loading ? 'Searching…' : 'Search issues'}
+            {loading ? 'Searching…' : 'Search'}
           </Button>
         </Stack>
 
         <Stack direction="row" spacing={1} sx={{ mt: 2 }} flexWrap="wrap" useFlexGap>
-          <Typography variant="caption" sx={{ color: brand.textSubtle, alignSelf: 'center', mr: 0.5 }}>
-            Add a skill:
+          <Typography variant="body2" sx={{ color: brand.textSubtle, alignSelf: 'center', mr: 0.5 }}>
+            Add a skill
           </Typography>
           {PRESETS.map((preset) => (
             <Chip
@@ -141,7 +119,7 @@ const IssueFinder: React.FC<IssueFinderProps> = ({
       </Paper>
 
       {groups.length > 0 && (
-        <Paper sx={{ p: 0, borderRadius: 3, overflow: 'hidden' }}>
+        <Paper sx={{ p: 0, overflow: 'hidden' }}>
           <Box
             sx={{
               px: 3,
@@ -149,26 +127,17 @@ const IssueFinder: React.FC<IssueFinderProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 1,
               borderBottom: `1px solid ${brand.border}`,
-              background: alpha(brand.surfaceMuted, 0.5),
             }}
           >
-            <Typography variant="subtitle1" sx={{ color: brand.text, fontWeight: 700 }}>
-              {groups.length} {groups.length === 1 ? 'repository' : 'repositories'} ·{' '}
-              {plural(totalIssues, 'issue')}
+            <Typography sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.2rem' }}>
+              {plural(totalIssues, 'issue')} in {plural(groups.length, 'project')}
             </Typography>
-            <Chip
-              size="small"
-              icon={<AutoAwesomeRounded sx={{ fontSize: 14 }} />}
-              label="Open a repo, then pick an issue"
-              sx={{
-                bgcolor: alpha(brand.primary, 0.14),
-                color: brand.primary,
-                border: `1px solid ${alpha(brand.primary, 0.35)}`,
-                '& .MuiChip-icon': { color: brand.primary },
-                display: { xs: 'none', sm: 'inline-flex' },
-              }}
-            />
+            <Typography variant="body2" sx={{ color: brand.textMuted }}>
+              Open a project, then choose an issue to get its plan.
+            </Typography>
           </Box>
 
           <Box sx={{ maxHeight: '64vh', overflowY: 'auto' }}>
@@ -193,22 +162,18 @@ const IssueFinder: React.FC<IssueFinderProps> = ({
                       gap: 2,
                       alignItems: 'center',
                       cursor: 'pointer',
-                      transition: 'background 150ms ease',
-                      background: isOpen ? alpha(brand.primary, 0.06) : 'transparent',
-                      '&:hover': { background: alpha(brand.primary, 0.09) },
+                      background: isOpen ? brand.surfaceMuted : 'transparent',
+                      '&:hover': { background: brand.surfaceMuted },
                     }}
                   >
-                    <IconTile color={brand.primary} size={36}>
-                      <GitHubIcon sx={{ fontSize: 20 }} />
-                    </IconTile>
 
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography
                         sx={{
                           color: brand.text,
-                          fontWeight: 600,
+                          fontWeight: 500,
                           lineHeight: 1.35,
-                          fontFamily: '"JetBrains Mono", monospace',
+                          fontFamily: fonts.mono,
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
@@ -219,23 +184,11 @@ const IssueFinder: React.FC<IssueFinderProps> = ({
                         </Box>
                         {name}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: brand.textMuted }}>
-                        {plural(group.issueCount, 'beginner-friendly issue')}
+                      <Typography variant="body2" sx={{ color: brand.textMuted }}>
+                        {plural(group.issueCount, 'good first issue')}
                       </Typography>
                     </Box>
 
-                    <Chip
-                      label={group.issueCount}
-                      size="small"
-                      sx={{
-                        height: 22,
-                        minWidth: 32,
-                        fontWeight: 700,
-                        bgcolor: alpha(brand.secondary, 0.14),
-                        color: brand.secondary,
-                        border: `1px solid ${alpha(brand.secondary, 0.32)}`,
-                      }}
-                    />
                     <IconButton
                       size="small"
                       component="a"
@@ -257,28 +210,31 @@ const IssueFinder: React.FC<IssueFinderProps> = ({
                   </Box>
 
                   <Collapse in={isOpen} unmountOnExit>
-                    <Box sx={{ background: alpha(brand.surfaceMuted, 0.35) }}>
+                    <Box sx={{ background: brand.surfaceElevated, borderTop: `1px solid ${brand.border}` }}>
                       {group.issues.map((issue) => (
                         <Box
                           key={issue.id}
                           onClick={() => onSelectIssue(issue)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => e.key === 'Enter' && onSelectIssue(issue)}
                           sx={{
-                            pl: 4.5,
+                            pl: 3,
                             pr: 3,
                             py: 1.75,
                             ml: 3,
                             display: 'flex',
                             gap: 2,
-                            alignItems: 'flex-start',
+                            alignItems: 'center',
                             cursor: 'pointer',
-                            borderLeft: `2px solid ${alpha(brand.primary, 0.35)}`,
-                            transition: 'background 150ms ease',
-                            '&:hover': { background: alpha(brand.primary, 0.08) },
+                            borderLeft: `3px solid ${palette.contour}`,
+                            '&:hover, &:focus-visible': { borderLeftColor: palette.blaze, background: brand.surface },
+                            '&:focus-visible': { outline: 'none' },
                           }}
                         >
                           <Box sx={{ flex: 1, minWidth: 0 }}>
                             <Typography
-                              sx={{ color: brand.text, fontWeight: 500, lineHeight: 1.4 }}
+                              sx={{ color: brand.text, fontWeight: 700, lineHeight: 1.4 }}
                             >
                               {issue.title}
                             </Typography>
@@ -295,18 +251,19 @@ const IssueFinder: React.FC<IssueFinderProps> = ({
                                     key={label}
                                     label={label}
                                     size="small"
-                                    sx={{
-                                      height: 22,
-                                      fontSize: '0.72rem',
-                                      bgcolor: alpha(brand.secondary, 0.1),
-                                      color: brand.secondary,
-                                      border: `1px solid ${alpha(brand.secondary, 0.3)}`,
-                                    }}
+                                    variant="outlined"
+                                    sx={{ height: 22, fontSize: '0.74rem', fontWeight: 400, color: brand.textMuted }}
                                   />
                                 ))}
                               </Stack>
                             )}
                           </Box>
+                          <Typography
+                            variant="body2"
+                            sx={{ color: palette.pine, fontWeight: 700, whiteSpace: 'nowrap', display: { xs: 'none', sm: 'block' } }}
+                          >
+                            Get a plan
+                          </Typography>
                           <IconButton
                             size="small"
                             component="a"

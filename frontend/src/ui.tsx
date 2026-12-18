@@ -3,11 +3,11 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { vscDarkPlus } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { Box, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 
-import { brand } from './theme';
+import { fonts, palette } from './theme';
 
 /** Copy text to clipboard and track which key was last copied (auto-resets). */
 export function useCopyToClipboard(resetAfterMs = 1500) {
@@ -45,7 +45,7 @@ export const IconTile: React.FC<{
     sx={{
       width: size,
       height: size,
-      borderRadius: circular ? '50%' : 2,
+      borderRadius: circular ? '50%' : 1.5,
       display: 'grid',
       placeItems: 'center',
       background: alpha(color, tint),
@@ -57,44 +57,43 @@ export const IconTile: React.FC<{
   </Box>
 );
 
-/** Page section header with icon tile, eyebrow label, title, subtitle, and optional action. */
+/**
+ * Page header: a slab-serif title with one plain sentence under it. The `icon` and
+ * `eyebrow` props are accepted for older call sites but deliberately not drawn.
+ */
 export const SectionHeader: React.FC<{
   icon?: React.ReactNode;
   eyebrow?: string;
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
-}> = ({ icon, eyebrow, title, subtitle, action }) => (
+}> = ({ title, subtitle, action }) => (
   <Box
     sx={{
       display: 'flex',
-      alignItems: { xs: 'flex-start', sm: 'center' },
+      alignItems: { xs: 'flex-start', sm: 'flex-end' },
       justifyContent: 'space-between',
       gap: 2,
       flexDirection: { xs: 'column', sm: 'row' },
-      mb: 2,
+      mb: 1,
     }}
   >
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
-      {icon && <IconTile color={brand.primary}>{icon}</IconTile>}
-      <Box sx={{ minWidth: 0 }}>
-        {eyebrow && (
-          <Typography
-            variant="overline"
-            sx={{ color: brand.secondary, letterSpacing: '0.16em', fontWeight: 600 }}
-          >
-            {eyebrow}
-          </Typography>
-        )}
-        <Typography variant="h5" sx={{ color: brand.text, fontWeight: 800, lineHeight: 1.2 }}>
-          {title}
-        </Typography>
-        {subtitle && (
-          <Typography variant="body2" sx={{ color: brand.textMuted, mt: 0.5 }}>
-            {subtitle}
-          </Typography>
-        )}
-      </Box>
+    <Box sx={{ minWidth: 0, maxWidth: 720 }}>
+      <Typography
+        component="h1"
+        sx={{
+          fontFamily: fonts.display,
+          fontWeight: 700,
+          fontSize: { xs: '1.9rem', md: '2.4rem' },
+          lineHeight: 1.1,
+          color: palette.ink,
+        }}
+      >
+        {title}
+      </Typography>
+      {subtitle && (
+        <Typography sx={{ color: palette.moss, mt: 1, fontSize: '1.05rem' }}>{subtitle}</Typography>
+      )}
     </Box>
     {action && <Box sx={{ flexShrink: 0 }}>{action}</Box>}
   </Box>
@@ -181,18 +180,18 @@ export const MarkdownRenderer: React.FC<{ content: string; className?: string }>
           return (
             <SyntaxHighlighter
               language={language}
-              style={vscDarkPlus as any}
+              style={oneLight as any}
               PreTag="div"
               className="md-codeblock"
               customStyle={{
                 margin: 0,
-                borderRadius: 12,
+                borderRadius: 8,
                 padding: '14px 16px',
                 fontSize: '0.85rem',
-                background: '#0b1024',
-                border: '1px solid rgba(148, 163, 184, 0.14)',
+                background: palette.surfaceCode,
+                border: `1px solid ${palette.contour}`,
               }}
-              codeTagProps={{ style: { fontFamily: '"JetBrains Mono", monospace' } }}
+              codeTagProps={{ style: { fontFamily: fonts.mono } }}
             >
               {codeString}
             </SyntaxHighlighter>

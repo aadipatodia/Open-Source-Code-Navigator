@@ -11,23 +11,20 @@ import {
   AccordionSummary,
   AccordionDetails,
   Stack,
-  Chip,
   Button,
   Skeleton,
 } from '@mui/material';
 import {
   CloseRounded,
   ExpandMoreRounded,
-  AutoAwesomeRounded,
   LaunchRounded,
   GitHub,
   LightbulbRounded,
   UnfoldMoreRounded,
   UnfoldLessRounded,
 } from '@mui/icons-material';
-import { alpha } from '@mui/material/styles';
 
-import { brand, brandGradient } from '../theme';
+import { brand, fonts, palette } from '../theme';
 import { MarkdownRenderer } from '../ui';
 import { ContributionStep } from '../types';
 
@@ -76,10 +73,10 @@ const GuidedContribution: React.FC<GuidedContributionProps> = ({
     });
   const toggleAll = () => setExpanded(allOpen ? new Set() : new Set(steps.map((_, i) => i)));
 
-  const chipLabel = isRepoMode ? 'Repo Contribution Guide' : 'AI Contribution Plan';
+  const chipLabel = isRepoMode ? 'How to contribute' : 'Contribution plan';
   const title = isRepoMode
     ? `How to contribute to ${repoName || 'this repo'}`
-    : issueTitle || 'Generating plan…';
+    : issueTitle || 'Writing your plan…';
   return (
     <Modal
       open={open}
@@ -95,9 +92,9 @@ const GuidedContribution: React.FC<GuidedContributionProps> = ({
           display: 'flex',
           flexDirection: 'column',
           bgcolor: brand.surface,
-          borderRadius: 4,
+          borderRadius: 3,
           border: `1px solid ${brand.border}`,
-          boxShadow: '0 30px 80px rgba(0, 0, 0, 0.6)',
+          boxShadow: '0 24px 60px rgba(21, 34, 27, 0.25)',
           overflow: 'hidden',
           outline: 'none',
         }}
@@ -107,29 +104,20 @@ const GuidedContribution: React.FC<GuidedContributionProps> = ({
           sx={{
             p: { xs: 2.5, sm: 3 },
             borderBottom: `1px solid ${brand.border}`,
-            background: `linear-gradient(135deg, ${alpha(brand.primary, 0.18)} 0%, ${alpha(brand.secondary, 0.1)} 100%)`,
+            background: brand.surface,
             position: 'relative',
           }}
         >
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
             <Box sx={{ minWidth: 0 }}>
-              <Chip
-                icon={<AutoAwesomeRounded sx={{ fontSize: 14 }} />}
-                label={chipLabel}
-                size="small"
-                sx={{
-                  bgcolor: alpha(brand.secondary, 0.16),
-                  color: brand.secondary,
-                  border: `1px solid ${alpha(brand.secondary, 0.4)}`,
-                  '& .MuiChip-icon': { color: brand.secondary },
-                  mb: 1.5,
-                }}
-              />
+              <Typography variant="body2" sx={{ color: brand.textMuted, mb: 0.75 }}>
+                {chipLabel}
+              </Typography>
               <Typography
                 id="guided-contribution-title"
                 variant="h5"
                 sx={{
-                  fontWeight: 800,
+                  fontWeight: 700,
                   color: brand.text,
                   lineHeight: 1.25,
                   pr: 2,
@@ -197,8 +185,8 @@ const GuidedContribution: React.FC<GuidedContributionProps> = ({
                 <Box>
                   <Typography sx={{ color: brand.text, fontWeight: 600 }}>
                     {isRepoMode
-                      ? 'Generating your repo contribution guide…'
-                      : 'Generating your personalized contribution plan…'}
+                      ? 'Writing a guide to contributing to this project…'
+                      : 'Writing your contribution plan…'}
                   </Typography>
                   <Typography variant="caption" sx={{ color: brand.textSubtle }}>
                     {isRepoMode
@@ -241,7 +229,6 @@ const GuidedContribution: React.FC<GuidedContributionProps> = ({
                 const isFinal = step.title.trim().toLowerCase() === 'final advice';
                 const isOpen = expanded.has(index);
                 const isLast = index === steps.length - 1;
-                const accent = isFinal ? brand.warning : brand.primary;
                 return (
                   <Box key={`${step.step}-${index}`} sx={{ display: 'flex', gap: { xs: 1.25, sm: 2 }, pb: isLast ? 0 : 1.5 }}>
                     {/* Timeline rail */}
@@ -254,18 +241,18 @@ const GuidedContribution: React.FC<GuidedContributionProps> = ({
                           display: 'grid',
                           placeItems: 'center',
                           flexShrink: 0,
-                          color: '#fff',
+                          color: palette.ink,
+                          fontFamily: fonts.display,
                           fontWeight: 700,
-                          fontSize: '0.85rem',
-                          background: isFinal ? alpha(brand.warning, 0.9) : brandGradient,
-                          boxShadow: isOpen ? `0 0 0 4px ${alpha(accent, 0.18)}` : 'none',
-                          transition: 'box-shadow 0.2s',
+                          fontSize: '0.95rem',
+                          bgcolor: isOpen ? palette.blaze : palette.sheet,
+                          border: `2px solid ${isOpen ? palette.ink : palette.contourStrong}`,
                         }}
                       >
                         {isFinal ? <LightbulbRounded sx={{ fontSize: 18 }} /> : step.step ?? index + 1}
                       </Box>
                       {!isLast && (
-                        <Box sx={{ flex: 1, width: 2, mt: 1, mb: -1.5, minHeight: 16, bgcolor: alpha(brand.primary, 0.22), borderRadius: 1 }} />
+                        <Box sx={{ flex: 1, mt: 1, mb: -1.5, minHeight: 16, borderLeft: `2px dashed ${palette.contourStrong}` }} />
                       )}
                     </Box>
 
@@ -279,20 +266,17 @@ const GuidedContribution: React.FC<GuidedContributionProps> = ({
                         minWidth: 0,
                         mb: 0,
                         '&.Mui-expanded': { mb: 0 },
-                        borderColor: isOpen ? alpha(accent, 0.45) : brand.border,
-                        backgroundColor: isFinal ? alpha(brand.warning, 0.05) : undefined,
-                        transition: 'border-color 0.2s',
+                        borderColor: isOpen ? palette.contourStrong : brand.border,
                       }}
                     >
                       <AccordionSummary expandIcon={<ExpandMoreRounded sx={{ color: brand.textMuted }} />}>
                         <Box sx={{ minWidth: 0 }}>
-                          <Typography
-                            variant="overline"
-                            sx={{ color: isFinal ? brand.warning : brand.secondary, lineHeight: 1.4, letterSpacing: '0.08em' }}
-                          >
-                            {isFinal ? 'Wrap-up' : `Step ${step.step ?? index + 1}`}
-                          </Typography>
-                          <Typography sx={{ fontWeight: 700, color: brand.text, fontSize: '1.02rem', lineHeight: 1.35 }}>
+                          {!isFinal && (
+                            <Typography variant="body2" sx={{ color: brand.textMuted, lineHeight: 1.4 }}>
+                              Step {step.step ?? index + 1}
+                            </Typography>
+                          )}
+                          <Typography sx={{ fontFamily: fonts.display, fontWeight: 700, color: brand.text, fontSize: '1.2rem', lineHeight: 1.3 }}>
                             {step.title}
                           </Typography>
                         </Box>
