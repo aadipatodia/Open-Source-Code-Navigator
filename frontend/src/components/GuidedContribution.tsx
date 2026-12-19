@@ -241,12 +241,12 @@ const GuidedContribution: React.FC<GuidedContributionProps> = ({
                           display: 'grid',
                           placeItems: 'center',
                           flexShrink: 0,
-                          color: palette.ink,
+                          color: isOpen ? '#FFFFFF' : palette.ink,
                           fontFamily: fonts.display,
                           fontWeight: 700,
                           fontSize: '0.95rem',
-                          bgcolor: isOpen ? palette.blaze : palette.sheet,
-                          border: `2px solid ${isOpen ? palette.ink : palette.contourStrong}`,
+                          bgcolor: isOpen ? palette.pine : palette.sheet,
+                          border: `1.5px solid ${isOpen ? palette.pine : palette.contourStrong}`,
                         }}
                       >
                         {isFinal ? <LightbulbRounded sx={{ fontSize: 18 }} /> : step.step ?? index + 1}

@@ -4,7 +4,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 
 import { fonts, palette } from './theme';
@@ -67,37 +67,9 @@ export const SectionHeader: React.FC<{
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
-}> = ({ title, subtitle, action }) => (
-  <Box
-    sx={{
-      display: 'flex',
-      alignItems: { xs: 'flex-start', sm: 'flex-end' },
-      justifyContent: 'space-between',
-      gap: 2,
-      flexDirection: { xs: 'column', sm: 'row' },
-      mb: 1,
-    }}
-  >
-    <Box sx={{ minWidth: 0, maxWidth: 720 }}>
-      <Typography
-        component="h1"
-        sx={{
-          fontFamily: fonts.display,
-          fontWeight: 700,
-          fontSize: { xs: '1.9rem', md: '2.4rem' },
-          lineHeight: 1.1,
-          color: palette.ink,
-        }}
-      >
-        {title}
-      </Typography>
-      {subtitle && (
-        <Typography sx={{ color: palette.moss, mt: 1, fontSize: '1.05rem' }}>{subtitle}</Typography>
-      )}
-    </Box>
-    {action && <Box sx={{ flexShrink: 0 }}>{action}</Box>}
-  </Box>
-);
+}> = ({ action }) =>
+  // The page title and description live in the app header, so only an action is drawn here.
+  action ? <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>{action}</Box> : null;
 
 const TABLE_ROW_RE = /^\s*\|.*\|\s*$/;
 const TABLE_DIVIDER_RE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;

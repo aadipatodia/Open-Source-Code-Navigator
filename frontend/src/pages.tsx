@@ -5,19 +5,33 @@ import {
   Box,
   Button,
   CircularProgress,
+  IconButton,
+  InputBase,
+  LinearProgress,
   Paper,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
-import { GitHub, LaunchRounded, RefreshRounded } from '@mui/icons-material';
+import {
+  AccountTreeOutlined,
+  ArrowUpwardRounded,
+  AutoAwesomeOutlined,
+  CheckCircleRounded,
+  ChevronRightRounded,
+  FactCheckOutlined,
+  GitHub,
+  LaunchRounded,
+  ManageSearchOutlined,
+  RefreshRounded,
+} from '@mui/icons-material';
 import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom';
 
 import { brand, fonts, palette } from './theme';
 import { useAppData, CHAT_HISTORY_LIMIT } from './context/AppDataContext';
 import { useAuth } from './context/AuthContext';
 import { SectionHeader } from './ui';
-import { BlazeMark } from './components/TrailNav';
+import { Logo } from './components/AppNav';
 import { FileItem } from './types';
 import RepositoryInput from './components/RepositoryInput';
 import FileExplorer from './components/FileExplorer';
@@ -26,34 +40,6 @@ import CodeInput from './components/CodeInput';
 import IssueFinder from './components/IssueFinder';
 import ChatComponent from './components/ChatComponent';
 
-/** The route to a first contribution. It really is a sequence, so it is numbered. */
-const ROUTE = [
-  {
-    title: 'Find an issue',
-    body: 'Search good first issues by the languages and tools you already know.',
-    to: '/issues',
-    action: 'Find an issue',
-  },
-  {
-    title: 'Explore the project',
-    body: 'Open the repository and read the files around the issue before you change anything.',
-    to: '/explore',
-    action: 'Open a repository',
-  },
-  {
-    title: 'Get a contribution plan',
-    body: 'Pick an issue and Code Scout reads the real files, then writes the steps from setup to pull request.',
-    to: '/issues',
-    action: 'Choose an issue',
-  },
-  {
-    title: 'Check your change',
-    body: 'Paste your code for a plain explanation and a review for bugs and security problems.',
-    to: '/analyze',
-    action: 'Check code',
-  },
-];
-
 const CHAT_SUGGESTIONS = [
   'How do I open my first pull request on GitHub?',
   'Explain how a React useEffect hook works in 3 sentences.',
@@ -61,122 +47,326 @@ const CHAT_SUGGESTIONS = [
   'Give me a learning roadmap for contributing to Python libraries.',
 ];
 
-/** Home: the numbered route, with recent code checks beside it. */
+const POPULAR_REPOS = [
+  { name: 'facebook/react', note: 'UI library, JavaScript' },
+  { name: 'pallets/flask', note: 'Web framework, Python' },
+  { name: 'vercel/next.js', note: 'React framework, TypeScript' },
+  { name: 'django/django', note: 'Web framework, Python' },
+  { name: 'rust-lang/rustlings', note: 'Exercises, Rust' },
+];
+
+const HOME_PROMPTS = [
+  'How do I open my first pull request?',
+  'What is the difference between rebase and merge?',
+  'How do I read an unfamiliar codebase?',
+  'What makes a good first issue?',
+];
+
+/** One card in the top row: a label, an icon, a value and a link to act on it. */
+const StatCard: React.FC<{
+  label: string;
+  value: string;
+  hint: string;
+  icon: React.ReactNode;
+  to: string;
+  action: string;
+}> = ({ label, value, hint, icon, to, action }) => (
+  <Paper sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 0.5, minWidth: 0 }}>
+    <Stack direction="row" alignItems="center" justifyContent="space-between">
+      <Typography sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{label}</Typography>
+      <Box sx={{ color: palette.lichen, display: 'flex' }}>{icon}</Box>
+    </Stack>
+    <Typography sx={{ fontSize: '1.6rem', fontWeight: 600, letterSpacing: '-0.02em', mt: 0.5 }} noWrap>
+      {value}
+    </Typography>
+    <Typography sx={{ fontSize: '0.78rem', color: palette.lichen }} noWrap>
+      {hint}
+    </Typography>
+    <Button component={RouterLink} to={to} size="small" variant="outlined" sx={{ mt: 1.5, alignSelf: 'flex-start' }}>
+      {action}
+    </Button>
+  </Paper>
+);
+
+/** Dashboard: session status, the assistant, a first-contribution checklist and shortcuts. */
 export function HomePage() {
-  const { recentAnalyses } = useAppData();
-  const { user } = useAuth();
-  const firstName = (user?.name || '').split(' ')[0];
+  const navigate = useNavigate();
+  const {
+    repoUrl,
+    repoStructure,
+    issueGroups,
+    contributionPlan,
+    recentAnalyses,
+    chatMessages,
+    askQuestion,
+    loadRepository,
+  } = useAppData();
+  const [question, setQuestion] = useState('');
+
+  const issuesFound = issueGroups.reduce((sum, g) => sum + g.issueCount, 0);
+  const questionsAsked = chatMessages.filter((m) => m.sender === 'user').length;
+  const repoLabel = repoUrl ? repoUrl.replace(/^https?:\/\/(www\.)?github\.com\//, '') : '';
+
+  const ask = (text: string) => {
+    const value = text.trim();
+    if (!value) return;
+    askQuestion(value);
+    navigate('/chat');
+  };
+
+  const checklist = [
+    { label: 'Find a good first issue', done: issueGroups.length > 0, to: '/issues' },
+    { label: 'Open the repository', done: Boolean(repoStructure), to: '/explore' },
+    { label: 'Get a contribution plan', done: Boolean(contributionPlan && contributionPlan.length), to: '/issues' },
+    { label: 'Check your change', done: recentAnalyses.length > 0, to: '/analyze' },
+  ];
+  const doneCount = checklist.filter((c) => c.done).length;
 
   return (
-    <Box>
-      <SectionHeader
-        title="Your first contribution, in four stops"
-        subtitle={`${firstName ? `Hi ${firstName}. ` : ''}Start at the top, or go straight to any stop.`}
-      />
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } }}>
+        <StatCard
+          label="Issues found"
+          value={String(issuesFound)}
+          hint={issuesFound ? `Across ${issueGroups.length} projects` : 'Search by the skills you know'}
+          icon={<ManageSearchOutlined sx={{ fontSize: 20 }} />}
+          to="/issues"
+          action="Find issues"
+        />
+        <StatCard
+          label="Open repository"
+          value={repoLabel || 'None yet'}
+          hint={repoStructure ? 'Ready to browse' : 'Paste any GitHub link'}
+          icon={<AccountTreeOutlined sx={{ fontSize: 20 }} />}
+          to="/explore"
+          action={repoLabel ? 'Keep exploring' : 'Open a repository'}
+        />
+        <StatCard
+          label="Code checks"
+          value={String(recentAnalyses.length)}
+          hint="Explanations and security reviews"
+          icon={<FactCheckOutlined sx={{ fontSize: 20 }} />}
+          to="/analyze"
+          action="Check code"
+        />
+        <StatCard
+          label="Questions asked"
+          value={String(questionsAsked)}
+          hint="To the Code Scout assistant"
+          icon={<AutoAwesomeOutlined sx={{ fontSize: 20 }} />}
+          to="/chat"
+          action="Open chat"
+        />
+      </Box>
 
-      <Box
-        sx={{
-          mt: { xs: 4, md: 5 },
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1fr) 340px' },
-          gap: { xs: 5, lg: 8 },
-          alignItems: 'start',
-        }}
-      >
-        <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-          {ROUTE.map((stop, i) => (
-            <Box
-              component="li"
-              key={stop.title}
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 2fr) minmax(0, 1fr)' } }}>
+        {/* The assistant, front and centre */}
+        <Paper sx={{ p: { xs: 2.5, sm: 3 } }}>
+          <Stack direction="row" spacing={1.5} alignItems="center">
+            <Box sx={{ width: 36, height: 36, borderRadius: '10px', display: 'grid', placeItems: 'center', bgcolor: palette.pine, color: '#FFFFFF' }}>
+              <AutoAwesomeOutlined sx={{ fontSize: 20 }} />
+            </Box>
+            <Box>
+              <Typography sx={{ fontWeight: 600, fontSize: '1rem' }}>Ask Code Scout</Typography>
+              <Typography sx={{ fontSize: '0.82rem', color: palette.lichen }}>
+                The AI assistant for code, Git and open source.
+              </Typography>
+            </Box>
+          </Stack>
+          <Box
+            component="form"
+            onSubmit={(e: React.FormEvent) => {
+              e.preventDefault();
+              ask(question);
+            }}
+            sx={{
+              mt: 2.5,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              p: 0.75,
+              pl: 1.75,
+              border: `1px solid ${palette.contour}`,
+              borderRadius: '12px',
+              boxShadow: '0 1px 2px rgba(9,9,11,0.05)',
+              '&:focus-within': { borderColor: palette.ink, boxShadow: '0 0 0 3px rgba(9,9,11,0.08)' },
+            }}
+          >
+            <InputBase
+              fullWidth
+              placeholder="Ask anything, for example: how do I fork a repository?"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              inputProps={{ 'aria-label': 'Ask Code Scout' }}
+              sx={{ fontSize: '0.9rem' }}
+            />
+            <IconButton
+              type="submit"
+              aria-label="Send question"
+              disabled={!question.trim()}
               sx={{
-                position: 'relative',
-                display: 'grid',
-                gridTemplateColumns: '40px minmax(0, 1fr)',
-                columnGap: { xs: 2, md: 3 },
-                pb: i === ROUTE.length - 1 ? 0 : 4.5,
+                width: 36,
+                height: 36,
+                borderRadius: '10px',
+                bgcolor: palette.pine,
+                color: '#FFFFFF',
+                '&:hover': { bgcolor: palette.pineDeep, color: '#FFFFFF' },
+                '&.Mui-disabled': { bgcolor: palette.hover, color: palette.lichen },
               }}
             >
-              {i < ROUTE.length - 1 && (
-                <Box
-                  aria-hidden
-                  sx={{ position: 'absolute', left: 19, top: 44, bottom: 4, borderLeft: `2px dashed ${palette.contourStrong}` }}
-                />
-              )}
+              <ArrowUpwardRounded sx={{ fontSize: 20 }} />
+            </IconButton>
+          </Box>
+          <Box sx={{ mt: 2, display: 'grid', gap: 1, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' } }}>
+            {HOME_PROMPTS.map((p) => (
               <Box
+                key={p}
+                component="button"
+                type="button"
+                onClick={() => ask(p)}
                 sx={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: '50%',
-                  display: 'grid',
-                  placeItems: 'center',
-                  bgcolor: i === 0 ? palette.blaze : palette.sheet,
-                  border: `2px solid ${i === 0 ? palette.ink : palette.contourStrong}`,
-                  fontFamily: fonts.display,
-                  fontWeight: 700,
-                  fontSize: '1.15rem',
+                  textAlign: 'left',
+                  font: 'inherit',
+                  fontSize: '0.85rem',
                   color: palette.ink,
-                  position: 'relative',
-                  zIndex: 1,
+                  bgcolor: palette.sheet,
+                  border: `1px solid ${palette.contour}`,
+                  borderRadius: '10px',
+                  px: 1.75,
+                  py: 1.25,
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: palette.hover },
+                  '&:focus-visible': { outline: `2px solid ${palette.blaze}`, outlineOffset: 1 },
                 }}
               >
-                {i + 1}
+                {p}
               </Box>
-              <Box sx={{ pt: 0.25 }}>
-                <Typography
-                  component="h2"
-                  sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.45rem', lineHeight: 1.2 }}
-                >
-                  {stop.title}
+            ))}
+          </Box>
+        </Paper>
+
+        {/* First contribution checklist */}
+        <Paper sx={{ p: { xs: 2.5, sm: 3 }, display: 'flex', flexDirection: 'column' }}>
+          <Typography sx={{ fontWeight: 600, fontSize: '1rem' }}>Your first contribution</Typography>
+          <Typography sx={{ fontSize: '0.82rem', color: palette.lichen }}>
+            {doneCount} of {checklist.length} steps done this session
+          </Typography>
+          <LinearProgress variant="determinate" value={(doneCount / checklist.length) * 100} sx={{ mt: 1.5, height: 6 }} />
+          <Stack spacing={0.5} sx={{ mt: 2 }}>
+            {checklist.map((item, i) => (
+              <Box
+                key={item.label}
+                component={RouterLink}
+                to={item.to}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.25,
+                  px: 1,
+                  py: 1,
+                  borderRadius: '8px',
+                  textDecoration: 'none',
+                  color: palette.ink,
+                  '&:hover': { bgcolor: palette.hover },
+                }}
+              >
+                {item.done ? (
+                  <CheckCircleRounded sx={{ fontSize: 20, color: palette.success }} />
+                ) : (
+                  <Box
+                    sx={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: '50%',
+                      border: `1.5px solid ${palette.contourStrong}`,
+                      fontSize: '0.7rem',
+                      display: 'grid',
+                      placeItems: 'center',
+                      color: palette.lichen,
+                    }}
+                  >
+                    {i + 1}
+                  </Box>
+                )}
+                <Typography sx={{ fontSize: '0.875rem', flex: 1, color: item.done ? palette.lichen : palette.ink }}>
+                  {item.label}
                 </Typography>
-                <Typography sx={{ color: palette.moss, mt: 0.75, maxWidth: 560 }}>{stop.body}</Typography>
+                <ChevronRightRounded sx={{ fontSize: 18, color: palette.lichen }} />
+              </Box>
+            ))}
+          </Stack>
+        </Paper>
+      </Box>
+
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' } }}>
+        <Paper sx={{ p: { xs: 2.5, sm: 3 } }}>
+          <Typography sx={{ fontWeight: 600, fontSize: '1rem' }}>Popular repositories</Typography>
+          <Typography sx={{ fontSize: '0.82rem', color: palette.lichen }}>Open one to browse its files and plan a contribution.</Typography>
+          <Stack divider={<Box sx={{ borderTop: `1px solid ${palette.contour}` }} />} sx={{ mt: 1.5 }}>
+            {POPULAR_REPOS.map((repo) => (
+              <Stack key={repo.name} direction="row" alignItems="center" spacing={1.5} sx={{ py: 1.25 }}>
+                <GitHub sx={{ fontSize: 20, color: palette.moss }} />
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography sx={{ fontSize: '0.875rem', fontWeight: 500 }} noWrap>
+                    {repo.name}
+                  </Typography>
+                  <Typography sx={{ fontSize: '0.78rem', color: palette.lichen }} noWrap>
+                    {repo.note}
+                  </Typography>
+                </Box>
                 <Button
-                  component={RouterLink}
-                  to={stop.to}
-                  variant={i === 0 ? 'contained' : 'outlined'}
                   size="small"
-                  sx={{ mt: 1.75 }}
+                  variant="outlined"
+                  onClick={() => {
+                    loadRepository(`https://github.com/${repo.name}`);
+                    navigate('/explore');
+                  }}
                 >
-                  {stop.action}
+                  Open
+                </Button>
+              </Stack>
+            ))}
+          </Stack>
+        </Paper>
+
+        <Paper sx={{ p: { xs: 2.5, sm: 3 }, display: 'flex', flexDirection: 'column' }}>
+          <Typography sx={{ fontWeight: 600, fontSize: '1rem' }}>Recent code checks</Typography>
+          <Typography sx={{ fontSize: '0.82rem', color: palette.lichen }}>Snippets you checked in this session.</Typography>
+          {recentAnalyses.length === 0 ? (
+            <Box
+              sx={{
+                mt: 2,
+                flex: 1,
+                minHeight: 180,
+                border: `1px dashed ${palette.contourStrong}`,
+                borderRadius: '10px',
+                display: 'grid',
+                placeItems: 'center',
+                textAlign: 'center',
+                p: 3,
+              }}
+            >
+              <Box>
+                <FactCheckOutlined sx={{ fontSize: 28, color: palette.lichen }} />
+                <Typography sx={{ fontSize: '0.875rem', fontWeight: 500, mt: 1 }}>No code checked yet</Typography>
+                <Typography sx={{ fontSize: '0.8rem', color: palette.lichen, mt: 0.5 }}>
+                  Paste a snippet to get an explanation and a bug review.
+                </Typography>
+                <Button component={RouterLink} to="/analyze" size="small" variant="outlined" sx={{ mt: 2 }}>
+                  Check code
                 </Button>
               </Box>
             </Box>
-          ))}
-        </Box>
-
-        <Box component="aside" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <Paper sx={{ p: 2.5 }}>
-            <Typography component="h2" sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.2rem' }}>
-              Recent code checks
-            </Typography>
-            {recentAnalyses.length === 0 ? (
-              <Typography variant="body2" sx={{ color: palette.moss, mt: 1 }}>
-                Code you check on the Check code page will be listed here.
-              </Typography>
-            ) : (
-              <Stack spacing={1.25} sx={{ mt: 1.5 }}>
-                {recentAnalyses.map((item) => (
-                  <Typography
-                    key={item.id}
-                    variant="body2"
-                    noWrap
-                    sx={{ borderLeft: `3px solid ${palette.contour}`, pl: 1.25 }}
-                  >
-                    {item.preview || 'Untitled snippet'}
-                  </Typography>
-                ))}
-              </Stack>
-            )}
-          </Paper>
-          <Box sx={{ px: 0.5 }}>
-            <Typography sx={{ fontWeight: 700 }}>Stuck on something?</Typography>
-            <Typography variant="body2" sx={{ color: palette.moss, mt: 0.5 }}>
-              Ask any programming or open-source question.
-            </Typography>
-            <Button component={RouterLink} to="/chat" variant="text" sx={{ mt: 0.5, ml: -2 }}>
-              Ask a question
-            </Button>
-          </Box>
-        </Box>
+          ) : (
+            <Stack divider={<Box sx={{ borderTop: `1px solid ${palette.contour}` }} />} sx={{ mt: 1.5 }}>
+              {recentAnalyses.map((item) => (
+                <Typography key={item.id} sx={{ fontSize: '0.875rem', py: 1.25 }} noWrap>
+                  {item.preview || 'Untitled snippet'}
+                </Typography>
+              ))}
+            </Stack>
+          )}
+        </Paper>
       </Box>
     </Box>
   );
@@ -330,7 +520,7 @@ export function AnalyzePage() {
 export function ChatPage() {
   const { chatMessages, chatLoading, chatTurns, askQuestion, clearChat } = useAppData();
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, height: 'calc(100vh - 170px)', minHeight: 540 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, height: { xs: 'calc(100vh - 96px)', sm: 'calc(100vh - 112px)' }, minHeight: 480 }}>
       <SectionHeader title="Ask" subtitle="Questions about programming and open source, answered." />
       <Box sx={{ flex: 1, minHeight: 0 }}>
         <ChatComponent
@@ -431,67 +621,77 @@ function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
         bgcolor: palette.sheet,
       }}
     >
-      {/* Left: the field map. Contour lines are the one decorative moment in the app. */}
+      {/* Left: what Code Scout does */}
       <Box
         sx={{
           display: { xs: 'none', md: 'flex' },
-          position: 'relative',
-          overflow: 'hidden',
-          bgcolor: palette.pine,
-          color: '#FFFFFF',
-          p: 6,
           flexDirection: 'column',
           justifyContent: 'space-between',
+          bgcolor: palette.ink,
+          color: '#FFFFFF',
+          p: 5,
         }}
       >
-        <ContourMap />
-        <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <BlazeMark size={34} onDark />
-          <Typography sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.6rem' }}>Code Scout</Typography>
-        </Box>
-        <Box sx={{ position: 'relative', maxWidth: 460 }}>
-          <Typography sx={{ fontFamily: fonts.display, fontWeight: 600, fontSize: '2.5rem', lineHeight: 1.12 }}>
-            Find your way into any open-source codebase.
+        <Logo inverted />
+        <Box sx={{ maxWidth: 460 }}>
+          <Typography sx={{ fontSize: '2rem', fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.2 }}>
+            Make your first open-source contribution with an AI guide.
           </Typography>
-          <Typography sx={{ mt: 2, fontSize: '1.1rem', color: 'rgba(255, 255, 255, 0.82)', lineHeight: 1.6 }}>
-            Pick a beginner-friendly issue, read the files it touches, and get a plan written from the
-            project's real code.
-          </Typography>
+          <Stack spacing={1.75} sx={{ mt: 4 }}>
+            {[
+              'Find good first issues that match your skills',
+              'Browse any public GitHub repository',
+              'Get a step-by-step plan written from the real code',
+              'Ask the AI assistant anything about code',
+            ].map((line) => (
+              <Stack key={line} direction="row" spacing={1.5} alignItems="center">
+                <CheckCircleRounded sx={{ fontSize: 20, color: 'rgba(255,255,255,0.85)' }} />
+                <Typography sx={{ color: 'rgba(255,255,255,0.85)', fontSize: '0.95rem' }}>{line}</Typography>
+              </Stack>
+            ))}
+          </Stack>
         </Box>
+        <Typography sx={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)' }}>
+          Free for students and first-time contributors.
+        </Typography>
       </Box>
 
       {/* Right: the form */}
       <Box sx={{ display: 'grid', placeItems: 'center', px: { xs: 2.5, sm: 4 }, py: 6 }}>
-        <Box sx={{ width: '100%', maxWidth: 400 }}>
-          <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center', gap: 1.25, mb: 4 }}>
-            <BlazeMark />
-            <Typography sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '1.4rem' }}>Code Scout</Typography>
+        <Box sx={{ width: '100%', maxWidth: 380 }}>
+          <Box sx={{ display: { xs: 'block', md: 'none' }, mb: 4 }}>
+            <Logo />
           </Box>
-          <Typography component="h1" sx={{ fontFamily: fonts.display, fontWeight: 700, fontSize: '2rem', lineHeight: 1.15 }}>
-            {isLogin ? 'Sign in' : 'Create your account'}
+          <Typography component="h1" sx={{ fontSize: '1.6rem', fontWeight: 600, letterSpacing: '-0.02em' }}>
+            {isLogin ? 'Sign in to Code Scout' : 'Create your account'}
           </Typography>
-          <Typography sx={{ color: palette.moss, mt: 1 }}>
-            {isLogin ? 'Welcome back. Pick up where you left off.' : 'Free, and it takes a minute.'}
+          <Typography sx={{ color: palette.lichen, mt: 0.75, fontSize: '0.9rem' }}>
+            {isLogin ? 'Welcome back. Continue where you left off.' : 'It is free and takes under a minute.'}
           </Typography>
 
-          <Stack spacing={2.25} sx={{ mt: 4 }}>
+          <Stack spacing={2} sx={{ mt: 3.5 }}>
             {error && <Alert severity="error">{error}</Alert>}
             {isLogin && (
               <>
-                <Button variant="outlined" fullWidth onClick={onGoogle} disabled={googleSubmitting} sx={{ minHeight: 46 }}>
-                  {googleSubmitting ? <CircularProgress size={20} /> : 'Continue with Google'}
+                <Button
+                  variant="outlined"
+                  fullWidth
+                  onClick={onGoogle}
+                  disabled={googleSubmitting}
+                  startIcon={googleSubmitting ? undefined : <GoogleMark />}
+                  sx={{ minHeight: 42 }}
+                >
+                  {googleSubmitting ? <CircularProgress size={18} /> : 'Continue with Google'}
                 </Button>
                 <Stack direction="row" alignItems="center" spacing={1.5}>
                   <Box sx={{ flex: 1, borderTop: `1px solid ${palette.contour}` }} />
-                  <Typography variant="body2" sx={{ color: palette.lichen }}>
-                    or use your email
-                  </Typography>
+                  <Typography sx={{ color: palette.lichen, fontSize: '0.75rem' }}>or continue with email</Typography>
                   <Box sx={{ flex: 1, borderTop: `1px solid ${palette.contour}` }} />
                 </Stack>
               </>
             )}
             <Box component="form" onSubmit={onSubmit}>
-              <Stack spacing={2}>
+              <Stack spacing={1.75}>
                 <TextField
                   label="Email"
                   type="email"
@@ -499,6 +699,7 @@ function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   fullWidth
+                  size="medium"
                   autoComplete="email"
                 />
                 <TextField
@@ -508,6 +709,7 @@ function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   fullWidth
+                  size="medium"
                   autoComplete={isLogin ? 'current-password' : 'new-password'}
                   helperText={isLogin ? undefined : 'At least 6 characters.'}
                 />
@@ -516,20 +718,20 @@ function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                   variant="contained"
                   fullWidth
                   disabled={submitting || !isEmailLikelyValid || !password}
-                  sx={{ minHeight: 46 }}
+                  sx={{ minHeight: 42 }}
                 >
-                  {submitting ? <CircularProgress size={20} sx={{ color: '#FFFFFF' }} /> : isLogin ? 'Sign in' : 'Create account'}
+                  {submitting ? <CircularProgress size={18} sx={{ color: '#FFFFFF' }} /> : isLogin ? 'Sign in' : 'Create account'}
                 </Button>
               </Stack>
             </Box>
-            <Typography variant="body2" sx={{ color: palette.moss }}>
-              {isLogin ? 'New to Code Scout? ' : 'Already have an account? '}
+            <Typography sx={{ color: palette.lichen, fontSize: '0.85rem', textAlign: 'center' }}>
+              {isLogin ? "Don't have an account? " : 'Already have an account? '}
               <Box
                 component={RouterLink}
                 to={isLogin ? '/signup' : '/login'}
-                sx={{ color: palette.lake, fontWeight: 700, textUnderlineOffset: 3 }}
+                sx={{ color: palette.ink, fontWeight: 500, textUnderlineOffset: 3 }}
               >
-                {isLogin ? 'Create an account' : 'Sign in'}
+                {isLogin ? 'Sign up' : 'Sign in'}
               </Box>
             </Typography>
           </Stack>
@@ -539,29 +741,14 @@ function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   );
 }
 
-/** Topographic contour lines, drawn once from fixed numbers so they look the same every load. */
-function ContourMap() {
-  const rings = Array.from({ length: 11 }, (_, k) => {
-    const r = 60 + k * 46;
-    const points = Array.from({ length: 73 }, (_, i) => {
-      const a = (i / 72) * Math.PI * 2;
-      const wobble = 1 + 0.08 * Math.sin(3 * a + k * 0.7) + 0.05 * Math.cos(5 * a - k * 0.4);
-      return `${(560 + Math.cos(a) * r * wobble * 1.25).toFixed(1)},${(470 + Math.sin(a) * r * wobble).toFixed(1)}`;
-    });
-    return `M${points.join('L')}Z`;
-  });
+/** Google's "G" mark for the sign-in button. */
+function GoogleMark() {
   return (
-    <Box
-      component="svg"
-      viewBox="0 0 800 900"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden
-      sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-    >
-      {rings.map((d, i) => (
-        <path key={i} d={d} fill="none" stroke="#FFFFFF" strokeOpacity={i % 4 === 0 ? 0.22 : 0.1} strokeWidth={i % 4 === 0 ? 1.4 : 1} />
-      ))}
-      <rect x="548" y="452" width="12" height="26" rx="3" fill={palette.blaze} />
+    <Box component="svg" viewBox="0 0 48 48" sx={{ width: 18, height: 18 }} aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
     </Box>
   );
 }

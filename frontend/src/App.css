@@ -2,7 +2,7 @@
 
 .app-shell {
   min-height: 100vh;
-  background: #eef2ee;
+  background: #fafafa;
 }
 
 /* ---------- Scrollbars ---------- */
@@ -17,14 +17,14 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5ce;
+  background: #e4e4e7;
   border-radius: 8px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a9b7ae;
+  background: #d4d4d8;
   background-clip: padding-box;
   border: 2px solid transparent;
 }
@@ -32,8 +32,8 @@
 /* ---------- Markdown content (AI answers, plans, reviews) ---------- */
 
 .md-content {
-  color: #15221b;
-  font-size: 1rem;
+  color: #09090b;
+  font-size: 0.9375rem;
   line-height: 1.65;
   max-width: 76ch;
 }
@@ -42,8 +42,8 @@
 .md-content h2,
 .md-content h3,
 .md-content h4 {
-  color: #15221b;
-  font-family: 'Zilla Slab', Georgia, serif;
+  color: #09090b;
+  font-family: 'Inter', system-ui, sans-serif;
   font-weight: 700;
   margin: 1.3em 0 0.45em;
   line-height: 1.25;
@@ -67,13 +67,13 @@
 
 .md-content li { margin: 0.28em 0; }
 .md-content li > p { margin: 0.2em 0; }
-.md-content li::marker { color: #1d4a37; }
+.md-content li::marker { color: #18181b; }
 .md-content ol > li::marker { font-weight: 700; }
 
-.md-content strong { font-weight: 700; color: #15221b; }
+.md-content strong { font-weight: 700; color: #09090b; }
 
 .md-content a {
-  color: #2b5c85;
+  color: #2563eb;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -84,21 +84,21 @@
 .md-content blockquote {
   margin: 0.9em 0;
   padding: 0.3em 0 0.3em 1em;
-  border-left: 4px solid #f2b705;
-  color: #3b4a42;
+  border-left: 4px solid #2563eb;
+  color: #52525b;
 }
 
 .md-content hr {
   border: 0;
-  border-top: 1px solid #cbd5ce;
+  border-top: 1px solid #e4e4e7;
   margin: 1.4em 0;
 }
 
 /* Inline code */
 .md-content code {
   font-size: 0.86em;
-  background: #e6ece7;
-  color: #15221b;
+  background: #f4f4f5;
+  color: #09090b;
   padding: 0.1em 0.38em;
   border-radius: 4px;
   word-break: break-word;
@@ -123,7 +123,7 @@
   width: 100%;
   overflow-x: auto;
   margin: 0.9em 0 1.1em;
-  border: 1px solid #cbd5ce;
+  border: 1px solid #e4e4e7;
   border-radius: 8px;
   background: #ffffff;
 }
@@ -141,14 +141,14 @@
   padding: 0.55em 0.85em;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid #e1e7e2;
+  border-bottom: 1px solid #f4f4f5;
 }
 
 .md-content thead th {
-  background: #f3f6f3;
+  background: #fafafa;
   font-weight: 700;
   white-space: nowrap;
-  border-bottom: 1px solid #cbd5ce;
+  border-bottom: 1px solid #e4e4e7;
 }
 
 .md-content tbody tr:last-child td { border-bottom: 0; }
@@ -163,7 +163,7 @@
 
 .md-content .task-list-item input[type='checkbox'] {
   margin-right: 0.5em;
-  accent-color: #1d4a37;
+  accent-color: #18181b;
 }
 
-.md-content del { color: #6b7a71; }
+.md-content del { color: #71717a; }

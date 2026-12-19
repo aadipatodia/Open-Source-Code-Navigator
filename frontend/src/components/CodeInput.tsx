@@ -166,7 +166,7 @@ const CodeInput: React.FC<CodeInputProps> = ({ onAnalysisComplete }) => {
         <Paper
           sx={{
             p: { xs: 2, sm: 3 },
-            borderLeft: `5px solid ${analysis.is_correct ? palette.success : palette.blaze}`,
+            borderLeft: `4px solid ${analysis.is_correct ? palette.success : palette.warning}`,
           }}
         >
           <Stack direction="row" spacing={1.5} alignItems="flex-start" sx={{ mb: 2 }}>

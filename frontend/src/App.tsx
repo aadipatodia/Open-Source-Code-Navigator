@@ -1,11 +1,11 @@
 // Root component — theme provider, auth/data contexts, route definitions, and the app shell.
-import React from 'react';
+import React, { useState } from 'react';
 import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { ThemeProvider } from '@mui/material/styles';
 import { Box, CssBaseline, CircularProgress } from '@mui/material';
 
 import { appTheme } from './theme';
-import TrailNav from './components/TrailNav';
+import { AppHeader, AppSidebar, SIDEBAR_WIDTH } from './components/AppNav';
 import {
   HomePage,
   ExplorePage,
@@ -28,8 +28,9 @@ const LoadingScreen: React.FC = () => (
   </Box>
 );
 
-/** Trail navigation above every signed-in page. */
+/** Sidebar and header around every signed-in page. */
 const AppShell: React.FC = () => {
+  const [menuOpen, setMenuOpen] = useState(false);
   const {
     isGuideOpen,
     contributionPlan,
@@ -46,19 +47,13 @@ const AppShell: React.FC = () => {
 
   return (
     <Box className="app-shell">
-      <TrailNav />
+      <AppSidebar mobileOpen={menuOpen} onClose={() => setMenuOpen(false)} />
 
-      <Box
-        component="main"
-        sx={{
-          maxWidth: 1240,
-          mx: 'auto',
-          px: { xs: 2, md: 4 },
-          pt: { xs: 3, md: 5 },
-          pb: 8,
-        }}
-      >
-        <Outlet />
+      <Box sx={{ pl: { lg: `${SIDEBAR_WIDTH}px` }, minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+        <AppHeader onOpenMenu={() => setMenuOpen(true)} />
+        <Box component="main" sx={{ flex: 1, width: '100%', maxWidth: 1440, mx: 'auto', p: { xs: 2, sm: 3 } }}>
+          <Outlet />
+        </Box>
       </Box>
 
       <GuidedContribution
